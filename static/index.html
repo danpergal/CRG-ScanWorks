@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CRG ScanWorks</title>
+<link rel="stylesheet" href="/static/styles.css?v=__VERSION__" />
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <button class="btn-danger btn-sm btn-exit-top" data-tooltip="Cierra CRG ScanWorks y detiene el servidor local." onclick="exitApp()">Salir</button>
+    <h1>CRG ScanWorks</h1>
+    <p>Desarrollado por Danpergal84 · Herramienta para procesamiento de escaneos. · v__VERSION__</p>
+  </div>
+
+  <!-- Carpetas -->
+  <div class="card">
+    <div class="row">
+      <label class="bold" style="width:64px">Entrada:</label>
+      <input type="text" id="inDir" class="grow" placeholder="Ruta completa de carpeta de escaneos..." />
+      <button class="btn-light" data-tooltip="Selecciona la carpeta con las imágenes originales escaneadas." onclick="pickFolder('inDir')">Examinar</button>
+    </div>
+    <div class="row">
+      <label class="bold" style="width:64px">Salida:</label>
+      <input type="text" id="outDir" class="grow" placeholder="Ruta completa de carpeta de salida..." />
+      <button class="btn-light" data-tooltip="Selecciona la carpeta donde se guardarán las páginas procesadas y los .cbz." onclick="pickFolder('outDir')">Examinar</button>
+      <button class="btn-cyan" data-tooltip="Crea una carpeta nueva dentro de la ruta de destino o entrada." onclick="createNewOutputFolder()">+ Nueva carpeta</button>
+    </div>
+    <div class="row" style="justify-content:flex-start; flex-wrap:wrap; margin-top:8px;">
+      <span id="selectionSummary" class="muted">Se procesará toda la carpeta.</span>
+      <button class="btn-light" id="btnResume" style="display:none" data-tooltip="Continúa un trabajo detenido conservando las imágenes ya exportadas." onclick="resumeInterruptedJob()">Reanudar trabajo interrumpido</button>
+      <button class="btn-danger" id="btnCancel" style="display:none" data-tooltip="Solicita detener el procesamiento en curso al terminar la página actual." onclick="requestCancel()">Detener procesamiento</button>
+    </div>
+  </div>
+
+  <!-- Opciones -->
+  <div class="card">
+    <div class="row" style="margin-bottom:12px;">
+      <label class="bold" for="profileSelect">Perfil:</label>
+      <select id="profileSelect" class="grow" onchange="aplicarPerfil(this.value)" data-tooltip="Pone de una vez todos los ajustes guardados con ese nombre. No cambia las carpetas. Al abrir la aplicación se recuperan los últimos ajustes usados."></select>
+      <button class="btn-primary" data-tooltip="Guarda los ajustes actuales con un nombre, nuevo o ya existente." onclick="guardarPerfil()">Guardar…</button>
+      <button class="btn-light" id="btnRestoreProfile" data-tooltip="Vuelve a los ajustes guardados en este perfil." onclick="aplicarPerfil(perfiles.activo)">Restaurar</button>
+      <button class="btn-light" id="btnDeleteProfile" data-tooltip="Elimina el perfil elegido." onclick="eliminarPerfil()">Eliminar</button>
+    </div>
+    <div class="grid-2">
+      <div class="row">
+        <label class="bold">Rotación inicial:</label>
+        <select id="rotMode" class="grow" data-tooltip="En automático, pone derechas las páginas tumbadas o boca abajo guiándose por el texto. Las demás opciones giran todas las imágenes por igual.">
+          <option value="Automática" selected>Automática (según el texto)</option>
+          <option value="Sin rotación">Sin rotación</option>
+          <option value="90° antihorario">90° antihorario</option>
+          <option value="90° horario">90° horario</option>
+          <option value="180°">180°</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="bold">Orientación:</label>
+        <select id="readingDir" class="grow" data-tooltip="Define el orden de las dos páginas al dividir una doble: derecha a izquierda (manga) o izquierda a derecha.">
+          <option value="oriental" selected>Oriental (derecha → izquierda)</option>
+          <option value="occidental">Occidental (izquierda → derecha)</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="bold">Modo por defecto:</label>
+        <select id="defaultMode" class="grow" data-tooltip="Elige si cada archivo se analiza automáticamente, se mantiene entero o se divide en dos páginas.">
+          <option value="auto" selected>Automática (2 pág. vs dibujo continuo)</option>
+          <option value="double">No dividir (1 página)</option>
+          <option value="split">Dividir en 2</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="bold">Igualar tamaños:</label>
+        <select id="uniformMode" class="grow" data-tooltip="Misma altura: alinea las dos mitades de cada página doble, como el botón del editor, y pone todas las páginas verticales de un cómic a la misma altura (y lo mismo con las horizontales). Nunca añade blanco; alguna página puede quedar algo más ancha o estrecha. Mismo ancho y alto: todas idénticas, añadiendo margen del color del papel donde haga falta.">
+          <option value="Alturas" selected>Misma altura, sin añadir blanco</option>
+          <option value="Igualar">Mismo ancho y alto, con margen</option>
+          <option value="Desactivado">Desactivado</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="bold" for="contrastMode">Contraste:</label>
+        <select id="contrastMode" class="grow" data-tooltip="Aclara el papel y oscurece la tinta según lo que mide en el tomo. En las páginas a color el ajuste es la mitad.">
+          <option value="Desactivado" selected>Sin cambios</option>
+          <option value="Suave">Suave</option>
+          <option value="Medio">Medio</option>
+          <option value="Fuerte">Fuerte</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px; gap:18px;">
+      <label class="bold" for="deskewMode">Enderezado:</label>
+      <select id="deskewMode" data-tooltip="Elige el método de enderezado predeterminado; en el editor puedes cambiarlo por página.">
+        <option value="legacy" selected>Enderezado geométrico</option>
+        <option value="text">Enderezado por texto (experimental)</option>
+        <option value="combined">Enderezado combinado (experimental)</option>
+        <option value="none">Sin enderezado</option>
+      </select>
+      <label class="chk-label" data-tooltip="Aplica el recorte automático en cada página (salvo recortes manuales)."><input type="checkbox" id="doCrop" checked /> Recortar márgenes</label>
+      <label class="chk-label" data-tooltip="Usa un análisis de mayor resolución al enderezar y detectar inclinaciones; es más lento pero más preciso."><input type="checkbox" id="deepAnalysis" checked /> Análisis reforzado</label>
+    </div>
+  </div>
+
+  <!-- CBZ -->
+  <div class="card">
+    <div class="row">
+      <label class="chk-label" data-tooltip="Crea un archivo .cbz al finalizar. Si la carpeta contiene varios cómics (p. ej. «Batman-001.jpg…» y «Superman-001.jpg…»), genera un .cbz por cada uno en su subcarpeta."><input type="checkbox" id="makeCbz" /> Empaquetar en .cbz</label>
+      <input type="text" id="cbzName" class="grow" data-tooltip="Nombre personalizado para el .cbz cuando la carpeta contiene un solo cómic." placeholder="Nombre del archivo .cbz..." />
+      <label class="chk-label" data-tooltip="Conserva las imágenes .jpg sueltas en la carpeta de salida además del archivo .cbz."><input type="checkbox" id="keepJpgs" checked /> Conservar .jpg</label>
+    </div>
+  </div>
+
+  <!-- Sliders -->
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <label class="bold" id="lblPad">Margen al recortar: 20 px</label>
+    </div>
+    <input type="range" id="cropPad" min="0" max="80" value="20" style="width:100%"
+           data-tooltip="Espacio extra en píxeles que se conserva alrededor del borde detectado al recortar."
+           oninput="document.getElementById('lblPad').textContent='Margen al recortar: '+this.value+' px'" />
+
+    <div class="row" style="justify-content:space-between; margin-top:8px;">
+      <label class="bold" id="lblQual">Calidad JPEG: 93%</label>
+    </div>
+    <input type="range" id="jpegQuality" min="70" max="100" value="93" style="width:100%"
+           data-tooltip="Calidad base de compresión JPEG al guardar las páginas (mayor valor = más nitidez y más peso)."
+           oninput="document.getElementById('lblQual').textContent='Calidad JPEG: '+this.value+'%'" />
+    <label class="chk-label" style="margin-top:10px;" data-tooltip="Baja la calidad JPEG lo necesario para acercarse al tamaño del archivo original (repartido si la página se divide), sin pasar de 80. Desactivado, se usa siempre la calidad elegida arriba.">
+      <input type="checkbox" id="matchSourceSize" />
+      <span>Aproximar el peso de los JPEG al original (puede bajar la calidad hasta 80)</span>
+    </label>
+  </div>
+
+  <!-- Botones -->
+  <div class="grid-2">
+    <button class="btn-light btn-lg" id="btnList" data-tooltip="Permite elegir manualmente qué imágenes de la carpeta se procesarán." onclick="openListDialog()">Seleccionar imágenes</button>
+    <button class="btn-cyan btn-lg" id="btnReview" data-tooltip="Muestra en una cuadrícula cómo saldrá cada página y señala las dudosas, para corregir solo esas." onclick="startProcess(false, true)">Revisar todas las páginas</button>
+    <button class="btn-primary btn-lg" id="btnRun" data-tooltip="Abre la vista previa interactiva para revisar y ajustar las páginas antes de exportar." onclick="startProcess(false)">Procesamiento manual</button>
+    <button class="btn-success btn-lg" id="btnAuto" data-tooltip="Procesa y exporta todas las imágenes directamente, respetando el método de enderezado seleccionado y aplicando el recorte automático." onclick="startProcess(true)">
+      Procesamiento automático
+    </button>
+  </div>
+
+  <!-- Estado -->
+  <div class="card">
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="status-text" id="statusLbl">Listo.</div>
+  </div>
+</div>
+
+<!-- Modal Listado -->
+<div class="modal-backdrop" id="listModal">
+  <div class="list-modal">
+    <h3 style="margin:0" id="listTitle">Seleccionar imágenes</h3>
+    <div class="row" style="justify-content:space-between; flex-wrap:wrap;">
+      <span id="selectionCount" class="muted"></span>
+      <div class="row"><button class="btn-light" data-tooltip="Marca todas las imágenes de la lista." onclick="setAllFiles(true)">Seleccionar todas</button><button class="btn-light" data-tooltip="Desmarca todas las imágenes de la lista." onclick="setAllFiles(false)">Deseleccionar todas</button></div>
+    </div>
+    <div class="list-box" id="listContent"></div>
+    <div class="row" style="justify-content:space-between;">
+      <button class="btn-light" data-tooltip="Copia al portapapeles los nombres de los archivos mostrados." onclick="copyList()">Copiar lista</button>
+      <div class="row"><button class="btn-light" data-tooltip="Cierra la ventana sin cambiar la selección actual." onclick="closeListDialog()">Cancelar</button><button class="btn-primary" data-tooltip="Guarda la selección de imágenes marcada para el próximo procesamiento." onclick="applyFileSelection()">Aplicar selección</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Previsualización -->
+<div class="modal-backdrop" id="pvModal">
+  <div class="preview-modal">
+    <div class="pv-main-area">
+      <div class="canvas-viewport" id="canvasViewport">
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="pvBaseCanvas" aria-hidden="true"></canvas>
+          <canvas id="pvCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <aside class="pv-sidebar">
+      <div class="pv-info-box">
+        <h2 id="pvHeader">Página 1 de 1</h2>
+        <span id="pvFilename">archivo.jpg</span>
+        <div id="pvStatus" role="status" aria-live="polite" style="font-size:12px;margin-top:4px;color:#b45309;min-height:16px;"></div>
+        <div class="doubts" id="pvDoubts" hidden></div>
+        <div class="side-btn-grid-2" style="margin-top:7px;">
+          <button class="btn-primary btn-sm" onclick="openGrid()" data-tooltip="Muestra todas las páginas en una cuadrícula y señala las dudosas (tecla G).">Ver todas</button>
+          <button class="btn-primary btn-sm" id="btnNextDoubt" onclick="nextDoubtful()" data-tooltip="Da por revisada esta página, si tenía dudas, y pasa a la siguiente dudosa (tecla D).">Siguiente dudosa</button>
+        </div>
+        <div class="side-btn-grid-2" style="margin-top:6px;">
+          <button class="btn-light btn-sm" onclick="navigatePage(-1)" data-tooltip="Pasa a la página anterior (←).">◀ Anterior</button>
+          <button class="btn-light btn-sm" onclick="navigatePage(1)" data-tooltip="Pasa a la página siguiente (→).">Siguiente ▶</button>
+        </div>
+        <div class="side-btn-grid-2" style="margin-top:6px;">
+          <button class="btn-cyan btn-sm" id="btnCompareOriginal" onclick="toggleOriginalComparison()" data-tooltip="Alterna entre el escaneo original y la vista previa procesada (tecla O).">Ver original</button>
+          <button class="btn-light btn-sm" onclick="showKeyboardShortcuts()" data-tooltip="Muestra la lista de atajos de teclado disponibles.">Atajos de teclado</button>
+        </div>
+        <div class="row" style="margin-top:6px; gap:6px; align-items:center;">
+          <label for="pvPageNumber" style="font-size:12px; white-space:nowrap;">Ir a página</label>
+          <input id="pvPageNumber" type="number" min="1" value="1" step="1" style="width:76px;"
+                 data-tooltip="Escribe un número de página y pulsa Enter o «Ir»."
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();goToPageNumber();}" />
+          <button class="btn-light btn-sm" data-tooltip="Salta directamente al número de página indicado." onclick="goToPageNumber()">Ir</button>
+        </div>
+        <div class="side-btn-grid-2" style="margin-top:6px;">
+          <button class="btn-light btn-sm" id="btnUndo" data-tooltip="Deshace el último cambio en esta página (Ctrl + Z)." onclick="undoPageEdit()" disabled>↶ Deshacer</button>
+          <button class="btn-light btn-sm" id="btnRedo" data-tooltip="Rehace el cambio deshecho en esta página (Ctrl + Y)." onclick="redoPageEdit()" disabled>↷ Rehacer</button>
+        </div>
+      </div>
+
+      <div class="pv-sidebar-scroll">
+        <!-- Zoom -->
+        <div class="side-section">
+          <div class="side-row">
+            <span class="side-title">Zoom de vista</span>
+            <strong id="lblZoom" style="font-size:12px;">100%</strong>
+          </div>
+          <input type="range" id="sldZoom" min="50" max="250" step="5" value="100" style="width:100%"
+                 oninput="setZoom(Number(this.value))" />
+          <div class="side-btn-grid">
+            <button class="btn-light btn-sm" data-tooltip="Reduce el zoom de la vista previa un 15%." onclick="setZoom(pv.zoom - 15)">-15%</button>
+            <button class="btn-light btn-sm" data-tooltip="Restablece el zoom al 100% ajustado a la ventana (Ctrl + 0)." onclick="setZoom(100)">Ajustar</button>
+            <button class="btn-light btn-sm" data-tooltip="Amplía el zoom de la vista previa un 15%." onclick="setZoom(pv.zoom + 15)">+15%</button>
+          </div>
+        </div>
+
+        <!-- Rotación y automatismos -->
+        <div class="side-section">
+          <span class="side-title">Orientación y autoajuste</span>
+          <div class="seg-group cinco" role="group" aria-label="Rotación de la página">
+            <button type="button" class="seg-btn pv-rotation-btn" id="btnRotateAuto" data-tooltip="Detecta la posición de esta página por su texto y la pone derecha." aria-label="Rotación automática" onclick="updateCurrentSetting('rot', 'Automática')">
+              <span class="rotation-symbol" aria-hidden="true">A</span><span>Auto</span>
+            </button>
+            <button type="button" class="seg-btn pv-rotation-btn" id="btnRotateNone" data-tooltip="Deja esta página como está en el escaneo." aria-label="Sin rotación" onclick="updateCurrentSetting('rot', 'Sin rotación')">
+              <span class="rotation-symbol" aria-hidden="true">↑</span><span>0°</span>
+            </button>
+            <button type="button" class="seg-btn pv-rotation-btn" id="btnRotateCW" data-tooltip="Gira esta página 90° en sentido horario (tecla R)." aria-label="Girar 90 grados en sentido horario" onclick="updateCurrentSetting('rot', '90° horario')">
+              <span class="rotation-symbol" aria-hidden="true">↻</span><span>90°</span>
+            </button>
+            <button type="button" class="seg-btn pv-rotation-btn" id="btnRotateCCW" data-tooltip="Gira esta página 90° en sentido antihorario (Mayús + R)." aria-label="Girar 90 grados en sentido antihorario" onclick="updateCurrentSetting('rot', '90° antihorario')">
+              <span class="rotation-symbol" aria-hidden="true">↺</span><span>90°</span>
+            </button>
+            <button type="button" class="seg-btn pv-rotation-btn" id="btnRotate180" data-tooltip="Gira esta página 180° (la pone boca abajo)." aria-label="Girar 180 grados" onclick="updateCurrentSetting('rot', '180°')">
+              <span class="rotation-symbol" aria-hidden="true">⤾</span><span>180°</span>
+            </button>
+          </div>
+          <div class="status-text" id="lblRotReason" hidden></div>
+          <label class="bold" for="pvDeskewMode">Método de enderezado:</label>
+          <select id="pvDeskewMode" onchange="setDeskewMethod(this.value)" data-tooltip="Cambia el método de enderezado solo para la página actual.">
+            <option value="legacy">Enderezado geométrico</option>
+            <option value="text">Enderezado por texto (experimental)</option>
+            <option value="combined">Enderezado combinado (experimental)</option>
+            <option value="none">Sin enderezado</option>
+          </select>
+          <label class="chk-label" data-tooltip="Permite o impide el enderezado automático únicamente en esta página."><input type="checkbox" id="pvDeskew" onchange="updateCurrentSetting('deskew', this.checked)" /> Enderezar esta página</label>
+          <div class="auto-badge">
+            <span>Ángulo detectado auto:</span>
+            <strong id="lblDetectedAngle">+0.0°</strong>
+          </div>
+          <div class="status-text" id="lblDeskewReason" hidden></div>
+          <label class="chk-label" data-tooltip="Activa o desactiva el recorte automático en esta página. Un recorte manual se aplica siempre."><input type="checkbox" id="pvCropAuto" onchange="updateCurrentSetting('crop', this.checked)" /> Recortar auto</label>
+          <label class="bold" for="pvContrast">Contraste:</label>
+          <select id="pvContrast" onchange="updateCurrentSetting('contrast', this.value)" data-tooltip="Cambia el contraste solo en la página actual.">
+            <option value="Desactivado">Sin cambios</option>
+            <option value="Suave">Suave</option>
+            <option value="Medio">Medio</option>
+            <option value="Fuerte">Fuerte</option>
+          </select>
+          <button class="btn-light btn-sm" style="width:100%" data-tooltip="Pone este contraste en todas las páginas." onclick="copyContrastToAll()">Usar este contraste en todas</button>
+          <div class="status-text">Al exportar, el recorte automático se afina comparando todas las páginas, así que puede variar un poco respecto a lo que ves aquí.</div>
+          <label class="chk-label" data-tooltip="Usa análisis de mayor resolución al detectar inclinación en la vista previa y al exportar."><input type="checkbox" id="pvDeepAnalysis" onchange="toggleDeepAnalysis(this.checked)" /> Análisis reforzado</label>
+          <button class="btn-cyan btn-sm" style="width:100%" data-tooltip="Vuelve a activar el enderezado y el recorte automáticos y quita el ángulo manual de esta página. Conserva los recortes manuales." onclick="reanalyzeCurrentPage()">Reanalizar página ahora</button>
+        </div>
+
+        <!-- Modo no dividir/dividir y línea de corte -->
+        <div class="side-section">
+          <span class="side-title">División de página</span>
+          <div class="seg-group">
+            <button class="seg-btn" id="btnModeDouble" data-tooltip="Mantiene el escaneo como una sola página sin partirlo." onclick="setPageMode(true)">No dividir (1 pág.)</button>
+            <button class="seg-btn" id="btnModeSplit" data-tooltip="Divide el escaneo en dos páginas según la línea roja." onclick="setPageMode(false)">Dividir en 2</button>
+          </div>
+          <div class="side-row" style="margin-top:2px;">
+            <span style="font-size:12px; font-weight:600;">Posición corte:</span>
+            <strong id="lblSplit" style="font-size:12px;">50.0%</strong>
+          </div>
+          <input type="range" id="sldSplit" min="20" max="80" step="0.1" value="50" style="width:100%; accent-color:var(--danger)"
+                 data-tooltip="Ajusta horizontalmente dónde se separa la página doble en dos."
+                 oninput="setSplitPct(Number(this.value), false)"
+                 onchange="setSplitPct(Number(this.value), true)" />
+          <div class="side-btn-grid">
+            <button class="btn-light btn-sm" id="btnSplitMinus" data-tooltip="Desplaza la línea de corte un 0,1% hacia la izquierda." onclick="stepSplit(-0.1)">-0.1%</button>
+            <button class="btn-light btn-sm" id="btnSplitReset" data-tooltip="Vuelve a colocar la línea de corte en el centro (50%)." onclick="centerSplit()">Centro</button>
+            <button class="btn-light btn-sm" id="btnSplitPlus" data-tooltip="Desplaza la línea de corte un 0,1% hacia la derecha." onclick="stepSplit(0.1)">+0.1%</button>
+          </div>
+          <button class="btn-cyan btn-sm" id="btnCopySplitPosition" style="width:100%;margin-top:6px;" data-tooltip="Aplica la posición actual de la línea de corte a esta página y a las siguientes en modo dividido." onclick="copySplitPositionToFollowingPages()">Copiar posición de división desde esta página</button>
+          <button class="btn-cyan btn-sm" id="btnAlignHalfHeights" style="width:100%;margin-top:6px;" data-tooltip="Iguala la altura de los recuadros de recorte de la mitad izquierda y derecha en esta página doble." onclick="alignHalfHeights()">Alinear alturas de las mitades</button>
+        </div>
+
+        <!-- Página doble escaneada en dos veces -->
+        <div class="side-section">
+          <span class="side-title">Doble en dos escaneos</span>
+          <button class="btn-cyan btn-sm" id="btnJoin" style="width:100%;" onclick="toggleJoin()" data-tooltip="Para un dibujo a doble página escaneado en dos veces: junta esta página y la siguiente en una sola imagen (tecla U).">Unir con la página siguiente</button>
+          <button class="btn-cyan btn-sm" id="btnJoinPrev" style="width:100%;margin-top:6px;" onclick="joinWithPrevious()" data-tooltip="Lo mismo, con la página anterior: el editor pasa a ella y muestra las dos juntas (Mayús + U).">Unir con la página anterior</button>
+          <div id="joinFit" hidden>
+            <p class="join-note" id="lblJoin"></p>
+            <button class="btn-light btn-sm" id="btnJoinMove" style="width:100%;margin-bottom:6px;" onclick="toggleJoinMove()" data-tooltip="Arrastra la página derecha con el ratón hasta su sitio (tecla M). Al desactivarlo se vuelve a ver el recorte.">Mover con el ratón: OFF</button>
+            <div class="join-pad" role="group" aria-label="Mover la página derecha">
+              <button class="btn-light btn-sm" aria-label="Mover a la izquierda" data-tooltip="Mueve la página derecha 1 píxel a la izquierda. Con Mayús, 10." onclick="nudgeJoin(-1, 0, event)">←</button>
+              <button class="btn-light btn-sm" aria-label="Mover arriba" data-tooltip="Mueve la página derecha 1 píxel hacia arriba. Con Mayús, 10." onclick="nudgeJoin(0, -1, event)">↑</button>
+              <button class="btn-light btn-sm" aria-label="Mover abajo" data-tooltip="Mueve la página derecha 1 píxel hacia abajo. Con Mayús, 10." onclick="nudgeJoin(0, 1, event)">↓</button>
+              <button class="btn-light btn-sm" aria-label="Mover a la derecha" data-tooltip="Mueve la página derecha 1 píxel a la derecha. Con Mayús, 10." onclick="nudgeJoin(1, 0, event)">→</button>
+            </div>
+            <div class="side-btn-grid-2" style="margin-top:6px;">
+              <button class="btn-light btn-sm" onclick="resetJoinFit()" data-tooltip="Quita lo que has movido a mano.">Encaje automático</button>
+              <button class="btn-light btn-sm" onclick="swapJoinedSides()" data-tooltip="Pone a la izquierda la página que está a la derecha, y al revés.">Cambiar de lado</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Página seleccionada + Enderezar manual + Cruceta central -->
+        <div class="side-section">
+          <span class="side-title">Enderezar manual (0.1°)</span>
+          <div class="seg-group">
+            <button class="seg-btn" id="btnHalf1" data-tooltip="Selecciona la primera mitad según el orden de lectura (tecla 1)." onclick="selectHalf(1)">Página 1</button>
+            <button class="seg-btn" id="btnHalf2" data-tooltip="Selecciona la segunda mitad según el orden de lectura (tecla 2)." onclick="selectHalf(2)">Página 2</button>
+          </div>
+          <div class="side-row" style="margin-top:2px;">
+            <span style="font-size:12px; font-weight:600;">Ángulo manual:</span>
+            <strong id="lblAngle" style="font-size:12px;">+0.0°</strong>
+          </div>
+          <input type="range" id="sldAngle" min="-15" max="15" step="0.1" value="0" style="width:100%; accent-color:var(--cyan)"
+                 data-tooltip="Giro fino manual de la página o mitad seleccionada. Se suma al enderezado automático."
+                 oninput="setManualAngle(Number(this.value), true)"
+                 onchange="setManualAngle(Number(this.value), false)" />
+          <div class="side-btn-grid">
+            <button class="btn-light btn-sm" data-tooltip="Resta 0,1° al ángulo manual (tecla [)." onclick="stepAngle(-0.1)">-0.1°</button>
+            <button class="btn-light btn-sm" data-tooltip="Quita el ajuste manual y deja solo el enderezado automático." onclick="setManualAngle(0, false)">0°</button>
+            <button class="btn-light btn-sm" data-tooltip="Suma 0,1° al ángulo manual (tecla ])." onclick="stepAngle(0.1)">+0.1°</button>
+          </div>
+
+          <button class="btn-cyan btn-sm" id="btnCrosshair" style="width:100%" data-tooltip="Muestra u oculta la guía central de referencia para comprobar la alineación vertical y horizontal." onclick="toggleCrosshair()">
+            Cruceta central: OFF
+          </button>
+
+          <button class="btn-primary btn-sm" id="btnTwoClickMeasure" style="width:100%" data-tooltip="Marca dos puntos sobre un borde recto para calcular y aplicar el ángulo de enderezado (Esc cancela)." onclick="setTwoClickMeasure(!pv.twoClickActive)">
+            Medir ángulo (2 clics): OFF
+          </button>
+        </div>
+
+        <!-- Recorte manual -->
+        <div class="side-section">
+          <span class="side-title">Recorte manual</span>
+          <button class="btn-primary btn-sm" style="width:100%" data-tooltip="Copia el recorte manual de esta página a las siguientes del mismo tipo." onclick="copyManualCropToAll()">Copiar recorte manual desde esta página</button>
+          <button class="btn-light btn-sm" style="width:100%;margin-top:4px;" data-tooltip="Elimina el recorte manual de esta página o mitad y recupera el recorte automático." onclick="resetManualCrop()">Quitar recorte manual de esta página/mitad</button>
+        </div>
+      </div>
+
+      <div class="pv-footer-actions">
+        <button class="btn-danger" data-tooltip="Cierra el editor sin exportar. Los ajustes quedan guardados en este navegador." onclick="cancelPreview()">Cancelar</button>
+        <button class="btn-success" data-tooltip="Aplica los ajustes revisados y exporta todo el cómic." onclick="acceptPreview()">Exportar todo</button>
+      </div>
+    </aside>
+
+    <!-- Vista de revisión -->
+    <section class="grid-view" id="gridView" aria-label="Revisión de páginas">
+      <div class="grid-bar">
+        <div class="seg-group" style="width:auto; min-width:260px;">
+          <button type="button" class="seg-btn" id="btnGridAll" onclick="setGridFilter(false)">Todas</button>
+          <button type="button" class="seg-btn" id="btnGridDoubtful" data-tooltip="Muestra solo las páginas con dudas que aún no has dado por revisadas." onclick="setGridFilter(true)">Dudosas</button>
+        </div>
+        <span class="status-text" id="gridStatus" role="status"></span>
+        <div class="grid-actions">
+          <button class="btn-light" data-tooltip="Abre el editor en la última página vista." onclick="closeGrid()">Ir al editor</button>
+          <button class="btn-danger" data-tooltip="Cierra la revisión sin exportar. Los ajustes quedan guardados en este navegador." onclick="cancelPreview()">Cancelar</button>
+          <button class="btn-success" data-tooltip="Exporta todo el cómic con los ajustes revisados." onclick="acceptPreview()">Exportar todo</button>
+        </div>
+      </div>
+      <p class="grid-note">Pulsa una página para corregirla. «Unir con la siguiente» junta una doble escaneada en dos veces. Al exportar se igualan los tamaños y el recorte se afina un poco más.</p>
+      <p class="grid-empty" id="gridEmpty" hidden></p>
+      <div class="grid-list" id="gridList"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Banner de servidor apagado -->
+<div class="shutdown-banner" id="shutdownBanner">
+  <div class="shutdown-box">
+    <h3 style="margin:0 0 8px;">Servidor detenido</h3>
+    <p style="margin:0; font-size:13.5px; color:#cbd5e1; line-height:1.45;">
+      La aplicación se ha cerrado limpiamente. Ya puedes cerrar esta pestaña del navegador.
+    </p>
+  </div>
+</div>
+
+<script src="/static/js/peticiones.js?v=__VERSION__"></script>
+<script src="/static/js/principal.js?v=__VERSION__"></script>
+<script src="/static/js/perfiles.js?v=__VERSION__"></script>
+<script src="/static/js/historial.js?v=__VERSION__"></script>
+<script src="/static/js/recorte.js?v=__VERSION__"></script>
+<script src="/static/js/editor.js?v=__VERSION__"></script>
+<script src="/static/js/revision.js?v=__VERSION__"></script>
+<script src="/static/js/union.js?v=__VERSION__"></script>
+<script src="/static/js/lienzo.js?v=__VERSION__"></script>
+<script src="/static/js/ayudas.js?v=__VERSION__"></script>
+</body>
+</html>

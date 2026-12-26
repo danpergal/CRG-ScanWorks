@@ -1,0 +1,143 @@
+CRG ScanWorks 1.1.0-beta.8
+==========================
+
+Desarrollado por Danpergal84
+Herramienta para procesamiento de escaneos.
+
+INSTALACIÓN E INICIO
+--------------------
+Se requiere CPython de 64 bits, versión 3.10 o posterior. Se recomienda 3.11 o posterior: las
+versiones de Pillow con las últimas correcciones de seguridad ya no admiten la 3.10.
+
+Linux: ejecuta iniciar_linux.sh (o bash iniciar_linux.sh si no tiene permiso de ejecución).
+Windows: extrae el ZIP completo en una carpeta y ejecuta iniciar_windows.bat. Si Windows avisa de que ha
+protegido el equipo, pulsa «Más información» y «Ejecutar de todas formas»: sale con los archivos descargados que
+no llevan firma. La ventana negra debe quedar abierta mientras se usa la aplicación.
+
+El primer inicio crea un entorno virtual (.venv) e instala las dependencias, para lo que hace falta
+conexión a Internet. Los siguientes inicios no la necesitan. Se instalan las versiones exactas de
+versiones.txt, que son las probadas; si alguna ya no está disponible, se usan los rangos de
+requirements.txt.
+
+Para elegir carpetas hace falta Tkinter. Si hay varios Python instalados, se usa uno que lo tenga.
+En Debian/LMDE lo proporciona el paquete python3-tk; en Windows, la opción «Tcl/Tk and IDLE».
+
+REVISAR TODAS LAS PÁGINAS
+-------------------------
+Muestra en una cuadrícula cómo saldrá cada página, y señala las dudosas:
+- Giro: no hay texto suficiente para saber si está derecha.
+- División: el corte no está claro, o el dibujo cruza el lomo y se deja entera.
+- Recorte: el ancho o el alto se apartan más de un 8 % de lo habitual en ese cómic. Es normal en cubiertas.
+Las miniaturas aparecen según se analizan. «Dudosas» oculta las demás. Al pulsar una página se abre en el
+editor; «Siguiente dudosa» (tecla D) da por buena la actual y salta a la próxima.
+
+PERFILES
+--------
+«Guardar…» guarda los ajustes de la pantalla principal con un nombre. No incluye las carpetas ni el nombre
+del CBZ. Al abrir la aplicación se recuperan los últimos ajustes usados. Se guardan fuera de la carpeta de la
+aplicación, así que se conservan al cambiar de versión:
+- Linux:   ~/.config/CRG ScanWorks/perfiles.json
+- Windows: %APPDATA%\CRG ScanWorks\perfiles.json
+
+ROTACIÓN AUTOMÁTICA
+-------------------
+Con «Rotación inicial: Automática» (activada de fábrica), pone derechas las páginas tumbadas o boca abajo.
+- Se guía por las líneas de texto horizontal con letras occidentales.
+- Si una página no tiene texto suficiente, sigue a las páginas de al lado cuando las de los dos lados
+  coinciden. Si no, la deja como está y el editor avisa de que conviene revisarla.
+- En el editor se ve el motivo y se puede elegir otro giro para cada página. Al exportar, el mensaje final
+  dice qué páginas se han girado.
+- Todo se hace en el propio ordenador: no se envía ninguna imagen.
+
+RECORTE AUTOMÁTICO
+------------------
+- Quita el fondo y los bordes negros del cristal, y las hojas del tomo que asoman bajo la página.
+- Quita la tira de la página de al lado que asoma tras el lomo.
+- Al exportar compara todas las páginas del cómic y corrige las que se salen de la norma. Por eso el
+  resultado puede variar un poco respecto a la vista previa.
+- Un recorte manual siempre manda sobre el automático.
+
+IGUALAR TAMAÑOS
+---------------
+«Misma altura, sin añadir blanco» (de fábrica):
+1. Las dos mitades de una página doble se alinean como con el botón «Alinear alturas de las mitades» del
+   editor: la más alta se recorta hasta la altura de la otra. No se hace si difieren más de un 3 %, porque
+   cortaría dibujo, ni en los recortes ajustados a mano.
+2. Todas las páginas verticales de un cómic se escalan a la misma altura, y las horizontales a la suya. Si la
+   proporción difiere hasta un 3 %, quedan también con el mismo ancho; si difiere más, conservan la suya.
+   Un recorte muy bajo no se amplía más de un 25 %.
+
+«Mismo ancho y alto, con margen»: todas salen con medidas idénticas. No se corta dibujo: se devuelve el papel
+que se hubiera recortado de más y, donde no baste, se añade margen del color del papel.
+
+CONTRASTE
+---------
+«Contraste» (sin cambios de fábrica) aclara el papel y oscurece la tinta: Suave, Medio o Fuerte.
+- Mide el tono del papel y de la tinta en cada página, y corrige las que se apartan de su tomo.
+- Las páginas a color reciben la mitad del ajuste, y un papel de color no se aclara.
+- Una página que ya tiene buen contraste apenas cambia o se queda igual.
+- En el editor se ve el resultado y se puede elegir otra intensidad para una página o para todas.
+
+PÁGINAS DOBLES
+--------------
+En modo automático busca el lomo del libro y corta por él. Si el dibujo cruza el lomo, deja la página
+entera. El editor explica la decisión y avisa cuando conviene revisarla.
+
+DOBLES ESCANEADAS EN DOS VECES
+------------------------------
+En los cómics de grapa, un dibujo a doble página puede venir en dos escaneos. «Unir con la siguiente», en la
+revisión o en el editor (tecla U), los junta en una sola imagen con el nombre del primero. En el editor también se
+puede «Unir con la página anterior» (Mayús + U).
+- Se encajan por el dibujo que se repite junto al pliegue: conviene escanear cada página dejando ver una
+  franja de la otra. Bastan unos milímetros.
+- Si en los dos escaneos el dibujo salta de altura al cruzar el pliegue, se corrige el escalón y se quita la raya
+  del pliegue. Hace falta que haya letras o líneas que lo crucen.
+- Si no se repite nada, se juntan por el borde según el sentido de lectura, y se avisa. Lo que el escáner no
+  captó junto al pliegue no se puede recuperar.
+- «Mover con el ratón» (tecla M) permite arrastrar la página derecha hasta su sitio. Con más zoom, el movimiento
+  es más fino. Al desactivarlo se vuelve a ver el recorte.
+- Las flechas la mueven 1 píxel, o 10 con Mayús. «Cambiar de lado» intercambia las dos.
+- Solo se unen las páginas que se elijan: el procesamiento automático no une ninguna por su cuenta.
+
+ENDEREZADO
+----------
+- Geométrico: compara rectas, proyección de la tinta y borde del papel.
+- Por texto (experimental): usa las líneas de texto horizontal. Necesita al menos 4 que coincidan.
+- Combinado (experimental): reúne todas las medidas anteriores.
+- Sin enderezado.
+Solo se gira la página cuando varias medidas independientes coinciden; en portadas e ilustraciones sin
+marcos rectos lo normal es que no se corrija. El editor muestra el motivo bajo «Ángulo detectado auto».
+El ángulo manual se suma al automático. El método se puede cambiar en cada página.
+
+EDITOR
+------
+- Los ajustes se guardan en el navegador. Si cierras el editor o la pestaña, al volver a abrir la misma
+  carpeta se ofrece recuperarlos. Solo se recuerda la última carpeta.
+- Ctrl + rueda cambia el zoom. «Atajos de teclado» muestra el resto.
+
+ARCHIVOS
+--------
+- Los originales nunca se modifican. Las carpetas «Procesadas» no se leen como entrada.
+- Se conservan el perfil de color y los puntos por pulgada del original.
+- De un TIFF con varias páginas solo se usa la primera, y se avisa.
+- «Aproximar el peso» puede bajar la calidad JPEG hasta 80, nunca menos.
+- Dentro del CBZ, la portada puede llevar el prefijo 000_ y los créditos zzz_ para que queden en orden.
+
+CONTENIDO
+---------
+- Manga_Splitter_Web.py: servidor local y punto de entrada.
+- core/: lectura de archivos, división, enderezado y recorte.
+- services/: vista previa, exportación, reanudación y caché.
+- modelos/: red que reconoce si el texto está del derecho, con su licencia.
+- static/: interfaz web.
+- tests/: pruebas. Para ejecutarlas:
+    pip install -r requirements.txt -r requirements-dev.txt
+    python -m pytest tests
+- CHANGELOG.md: historial de cambios.
+
+LICENCIA
+--------
+Copyright (C) 2026 Danpergal84
+CRG ScanWorks es software libre: se puede usar, modificar y distribuir según la Licencia Pública General de GNU,
+versión 3 (GPL-3.0). El texto completo está en LICENSE. Se ofrece sin ninguna garantía.
+El modelo de modelos/ es del proyecto PaddleOCR y conserva su licencia Apache 2.0 (modelos/LICENCIA.txt).
