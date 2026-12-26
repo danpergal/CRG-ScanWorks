@@ -1,0 +1,21 @@
+# Versiones exactas con las que se ha probado CRG ScanWorks 1.1.0-beta.8 (diciembre de 2026).
+# Los lanzadores instalan estas; si alguna deja de estar disponible, usan los rangos de requirements.txt.
+fastapi==0.168.5; python_version >= "3.11"
+fastapi==0.162.5; python_version < "3.11"
+starlette==1.11.2; python_version >= "3.11"
+starlette==1.7.0; python_version < "3.11"
+uvicorn==0.58.0; python_version >= "3.11"
+uvicorn==0.54.0; python_version < "3.11"
+pydantic==2.14.4
+pydantic_core==2.50.5
+numpy==2.5.5; python_version >= "3.12"
+numpy==2.4.6; python_version == "3.11"
+numpy==2.2.6; python_version < "3.11"
+opencv-python-headless==4.14.0.94
+# Pillow 13 corrige muchos fallos de seguridad y exige Python 3.11 o posterior.
+Pillow==13.0.0; python_version >= "3.11"
+Pillow==12.3.0; python_version < "3.11"
+anyio==4.16.0
+click==8.5.1
+h11==0.16.0
+idna==3.22

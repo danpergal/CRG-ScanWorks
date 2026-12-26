@@ -1,0 +1,9 @@
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.onnx binary
+*.png binary
+
+# No hacen falta en el ZIP de descarga
+.gitignore export-ignore
+.gitattributes export-ignore
